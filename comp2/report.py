@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from .models import SearchReport
+from .models import SearchReport, quality_ok, target_ok
 
 
 def _number(value: float | None, digits: int = 2) -> str:
@@ -15,7 +15,37 @@ def _number(value: float | None, digits: int = 2) -> str:
     return f"{value:.{digits}f}"
 
 
+def _candidate_status(result: Any, report: SearchReport) -> str:
+    if result.error is not None:
+        return "erreur technique"
+    if not quality_ok(result, report.config):
+        return "rejete : qualite"
+    if not target_ok(result, report.config):
+        return "conserve : objectif non atteint"
+    if result.id == report.decision.selected_id:
+        return "selectionne"
+    return "alternatif valide"
+
+
+def _json_safe(value: Any) -> Any:
+    if isinstance(value, float):
+        if value == float("inf"):
+            return "Infinity"
+        if value == float("-inf"):
+            return "-Infinity"
+        if value != value:
+            return "NaN"
+        return value
+    if isinstance(value, dict):
+        return {str(key): _json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(item) for item in value]
+    return value
+
+
 def report_to_dict(report: SearchReport) -> dict[str, Any]:
+    valid = [result for result in report.results if quality_ok(result, report.config)]
+    reached = [result for result in valid if target_ok(result, report.config)]
     return {
         "profile": {
             "path": report.profile.path,
@@ -29,15 +59,29 @@ def report_to_dict(report: SearchReport) -> dict[str, Any]:
         "config": report.config.__dict__,
         "method_note": report.method_note,
         "decision": report.decision.__dict__,
+        "summary": format_summary(report),
+        "counts": {
+            "total": len(report.results),
+            "quality_ok": len(valid),
+            "target_reached": len(reached),
+            "quality_ok_below_target": len(valid) - len(reached),
+            "errors": sum(1 for result in report.results if result.error is not None),
+            "selected": 1 if report.decision.selected_id else 0,
+        },
         "candidates": [
             {
                 "id": result.id,
+                "family": result.family,
                 "mode": result.mode,
                 "params": result.params,
                 "compressed_size": result.size,
                 "estimated_size": result.estimated_size,
                 "reduction_percent": result.reduction,
                 "duration_s": result.duration_s,
+                "quality_ok": quality_ok(result, report.config),
+                "target_reached": target_ok(result, report.config),
+                "selected": result.id == report.decision.selected_id,
+                "status": _candidate_status(result, report),
                 "metrics": result.metrics.__dict__,
                 "error": result.error,
             }
@@ -47,7 +91,9 @@ def report_to_dict(report: SearchReport) -> dict[str, Any]:
 
 
 def save_report(report: SearchReport, path: str | Path) -> None:
-    data = json.dumps(report_to_dict(report), ensure_ascii=False, indent=2, default=str)
+    data = json.dumps(
+        _json_safe(report_to_dict(report)), ensure_ascii=False, indent=2, allow_nan=False, default=str
+    )
     Path(path).write_text(data, encoding="utf-8")
 
 

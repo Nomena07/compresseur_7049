@@ -327,5 +327,55 @@ class TestUIFilter(unittest.TestCase):
         application.quit()
 
 
+class TestReportExport(unittest.TestCase):
+    def test_all_candidates_are_exported_with_their_status(self) -> None:
+        import json
+
+        from comp2.models import CandidateResult, Decision, Metrics, Profile, SearchConfig, SearchReport
+        from comp2.report import save_report
+
+        config = SearchConfig()
+        profile = Profile(path="/tmp/source.bin", family="data", size=1000, extension=".bin", entropy=3.0)
+        reaching = CandidateResult(
+            id="zlib-9", family="data", mode="lossless", params={}, payload=b"x" * 100,
+            original_size=1000, metrics=Metrics(psnr=math.inf, exact=True), duration_s=0.1,
+        )
+        below_target = CandidateResult(
+            id="gzip-1", family="data", mode="lossless", params={}, payload=b"x" * 500,
+            original_size=1000, metrics=Metrics(psnr=math.inf, exact=True), duration_s=0.1,
+        )
+        broken = CandidateResult(
+            id="defectueux", family="data", mode="lossless", params={}, payload=b"",
+            original_size=1000, metrics=Metrics(), duration_s=0.1, error="boom",
+        )
+        report = SearchReport(
+            profile=profile,
+            config=config,
+            results=[reaching, below_target, broken],
+            decision=Decision(selected_id="zlib-9", reason="ok", target_reached=True),
+            method_note="test",
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "rapport.json"
+            save_report(report, path)
+            raw = path.read_text(encoding="utf-8")
+            json.loads(raw, parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)))
+            data = json.loads(raw)
+
+        self.assertEqual([item["id"] for item in data["candidates"]], ["zlib-9", "gzip-1", "defectueux"])
+        self.assertEqual(data["counts"]["total"], 3)
+        self.assertEqual(data["counts"]["quality_ok"], 2)
+        self.assertEqual(data["counts"]["target_reached"], 1)
+        self.assertEqual(data["counts"]["quality_ok_below_target"], 1)
+        self.assertEqual(data["counts"]["errors"], 1)
+        self.assertTrue(data["summary"])
+        statuses = {item["id"]: item for item in data["candidates"]}
+        self.assertTrue(statuses["zlib-9"]["selected"])
+        self.assertFalse(statuses["gzip-1"]["target_reached"])
+        self.assertIn("objectif non atteint", statuses["gzip-1"]["status"])
+        self.assertEqual(statuses["defectueux"]["status"], "erreur technique")
+        self.assertEqual(statuses["zlib-9"]["metrics"]["psnr"], "Infinity")
+
+
 if __name__ == "__main__":
     unittest.main()

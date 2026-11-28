@@ -384,7 +384,10 @@ class MainWindow(QMainWindow):
         if not path:
             return
         save_report(self._report, path)
-        self.statusBar().showMessage(f"Rapport écrit : {path}")
+        count = len(self._report.results)
+        self.statusBar().showMessage(
+            f"Rapport écrit : {path} ({count} candidats, y compris les écartés)"
+        )
 
 
 def launch() -> None:
