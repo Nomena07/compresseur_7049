@@ -40,6 +40,7 @@ def pack(
         "format": "COMP2",
         "version": 1,
         "created_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "preserve_format": config.preserve_format,
         "candidate_id": result.id,
         "family": result.family,
         "mode": result.mode,

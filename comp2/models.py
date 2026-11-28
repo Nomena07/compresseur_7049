@@ -68,6 +68,7 @@ class SearchConfig:
     psnr_min: float = PSNR_MIN
     ssim_min: float = SSIM_MIN
     exhaustive: bool = False
+    preserve_format: bool = False
     max_audio_seconds: float = 20.0
     max_video_seconds: float = 8.0
     video_fps_cap: float = 2.0

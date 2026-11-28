@@ -142,6 +142,152 @@ class TestVideoPipelines(unittest.TestCase):
                         self.assertGreater(metrics.psnr or 0.0, 35.0)
 
 
+class TestFormatPreservation(unittest.TestCase):
+    def test_preserve_specs_keep_source_extension(self) -> None:
+        from comp2.formats import canonical_extension, preserve_specs
+
+        cases = [
+            ("image", ".jpg", ".jpg"),
+            ("image", ".jpeg", ".jpg"),
+            ("image", ".bmp", ".bmp"),
+            ("audio", ".wav", ".wav"),
+            ("audio", ".opus", ".ogg"),
+            ("audio", ".aif", ".aiff"),
+            ("video", ".mp4", ".mp4"),
+            ("video", ".m4v", ".mp4"),
+            ("video", ".mpeg", ".mpg"),
+        ]
+        for family, extension, canonical in cases:
+            with self.subTest(family=family, extension=extension):
+                specs = preserve_specs(family, extension)
+                self.assertTrue(specs)
+                self.assertTrue(all(spec["ext"] == extension for spec in specs))
+                self.assertTrue(
+                    all(canonical_extension(spec["ext"]) == canonical for spec in specs)
+                )
+
+    def test_every_extension_has_a_decodable_candidate(self) -> None:
+        from PIL import Image
+
+        from comp2 import codecs_audio, codecs_image, codecs_video
+        from comp2.formats import preserve_specs
+        from comp2.models import SearchConfig
+        from comp2.profiler import AUDIO_EXTENSIONS, IMAGE_EXTENSIONS, VIDEO_EXTENSIONS
+        from comp2.utils import run_command
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            image_path = root / "source.png"
+            image = np.random.default_rng(5).integers(0, 256, (48, 64, 3), dtype=np.uint8)
+            Image.fromarray(image).save(image_path)
+            reference_image, mode = codecs_image.load_image(image_path)
+
+            audio_path = root / "source.wav"
+            t = np.arange(9600, dtype=np.float64) / 48000
+            samples = (0.3 * np.sin(2 * np.pi * 440 * t)).astype(np.float32)
+            with wave.open(str(audio_path), "wb") as handle:
+                handle.setnchannels(1)
+                handle.setsampwidth(2)
+                handle.setframerate(48000)
+                handle.writeframes((samples * 32767).astype("<i2").tobytes())
+
+            video_path = root / "source.mp4"
+            run_command(
+                [
+                    "ffmpeg", "-v", "error", "-y",
+                    "-f", "lavfi", "-i", "testsrc2=size=160x120:rate=10:duration=1",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(video_path),
+                ]
+            )
+            config = SearchConfig(
+                max_video_seconds=0.5, video_fps_cap=2.0, video_max_frames=3,
+                video_max_width=160,
+            )
+            size = codecs_video.scaled_size(160, 120, config.video_max_width)
+
+            for extension in sorted(IMAGE_EXTENSIONS):
+                with self.subTest(family="image", extension=extension):
+                    spec = preserve_specs("image", extension)[0]
+                    payload = codecs_image.encode_image(reference_image, mode, spec)
+                    self.assertEqual(codecs_image.decode_image(payload, spec).shape, reference_image.shape)
+
+            for extension in sorted(AUDIO_EXTENSIONS):
+                with self.subTest(family="audio", extension=extension):
+                    spec = preserve_specs("audio", extension)[0]
+                    payload = codecs_audio.encode_audio(audio_path, spec)
+                    self.assertGreater(len(codecs_audio.decode_audio(payload, 0.5)), 0)
+
+            for extension in sorted(VIDEO_EXTENSIONS):
+                with self.subTest(family="video", extension=extension):
+                    spec = preserve_specs("video", extension)[0]
+                    payload = codecs_video.encode_video(video_path, spec, config, size)
+                    sample = root / f"out{extension}"
+                    sample.write_bytes(payload)
+                    self.assertGreater(len(codecs_video.read_frames(sample, config, size)), 0)
+
+    def test_search_preserves_lossy_and_lossless_extensions(self) -> None:
+        from PIL import Image
+
+        from comp2.container import pack, unpack
+        from comp2.evaluator import run_search
+        from comp2.models import SearchConfig
+        from comp2.utils import run_command
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            image_path = root / "image.jpg"
+            gradient = np.tile(np.linspace(0, 255, 128, dtype=np.uint8), (128, 1))
+            Image.fromarray(gradient).save(image_path, quality=90)
+
+            audio_path = root / "tone.wav"
+            t = np.arange(24000, dtype=np.float64) / 48000
+            samples = (0.3 * np.sin(2 * np.pi * 440 * t)).astype(np.float32)
+            with wave.open(str(audio_path), "wb") as handle:
+                handle.setnchannels(1)
+                handle.setsampwidth(2)
+                handle.setframerate(48000)
+                handle.writeframes((samples * 32767).astype("<i2").tobytes())
+
+            video_path = root / "video.mp4"
+            run_command(
+                [
+                    "ffmpeg", "-v", "error", "-y",
+                    "-f", "lavfi", "-i", "testsrc2=size=160x120:rate=10:duration=1",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(video_path),
+                ]
+            )
+
+            config = SearchConfig(
+                exhaustive=True,
+                preserve_format=True,
+                max_audio_seconds=0.5,
+                max_video_seconds=1.0,
+                video_fps_cap=2.0,
+                video_max_frames=3,
+                video_max_width=160,
+            )
+            for path in (image_path, audio_path, video_path):
+                with self.subTest(path=path.name):
+                    report = run_search(path, config)
+                    self.assertTrue(any(result.error is None for result in report.results))
+                    self.assertTrue(
+                        all(result.params.get("ext") == path.suffix for result in report.results)
+                    )
+                    self.assertIn(
+                        f"Format d'origine conservé : {path.suffix}", report.method_note
+                    )
+                    if path == audio_path:
+                        self.assertTrue(
+                            any(result.error is None and result.metrics.exact for result in report.results)
+                        )
+                    if path == video_path:
+                        self.assertTrue(
+                            any(result.error is None and result.mode == "lossless" for result in report.results)
+                        )
+                    header, _ = unpack(pack(report.results[0], path, config, report.decision.reason))
+                    self.assertTrue(header["preserve_format"])
+
+
 class TestSelector(unittest.TestCase):
     def test_quality_gate_overrides_size(self) -> None:
         from comp2.models import CandidateResult, Metrics, SearchConfig
@@ -179,6 +325,7 @@ class TestEndToEnd(unittest.TestCase):
             blob = pack(winner, path, report.config, report.decision.reason)
             header, payload = unpack(blob)
             self.assertEqual(header["candidate_id"], winner.id)
+            self.assertFalse(header["preserve_format"])
             self.assertEqual(len(payload), winner.size)
             output = Path(folder) / "restored.bin"
             restore(blob, output)
@@ -264,12 +411,23 @@ class TestUIFilter(unittest.TestCase):
         self.assertFalse(hasattr(window, "target_spin"))
         self.assertEqual(window._config().target_reduction, 70.0)
         self.assertFalse(window.exhaustive_check.isChecked())
+        self.assertFalse(window.preserve_format_check.isChecked())
+        window.preserve_format_check.setChecked(True)
+        self.assertTrue(window._config().preserve_format)
+        window.preserve_format_check.setChecked(False)
         window._report = report
         window._populate_table()
         self.assertEqual(window.table.rowCount(), 1)
         self.assertEqual(window.table.item(0, 0).text(), "ok-70")
         self.assertIn("1 sur 2", window.visible_label.text())
         window.show_all_check.setChecked(True)
+        self.assertEqual(window.table.rowCount(), 2)
+        self.assertTrue(window.show_all_button.isChecked())
+        self.assertIn("Masquer", window.show_all_button.text())
+        window.show_all_button.click()
+        self.assertFalse(window.show_all_check.isChecked())
+        self.assertEqual(window.table.rowCount(), 1)
+        window.show_all_button.click()
         self.assertEqual(window.table.rowCount(), 2)
         application.quit()
 
@@ -375,6 +533,161 @@ class TestReportExport(unittest.TestCase):
         self.assertIn("objectif non atteint", statuses["gzip-1"]["status"])
         self.assertEqual(statuses["defectueux"]["status"], "erreur technique")
         self.assertEqual(statuses["zlib-9"]["metrics"]["psnr"], "Infinity")
+
+
+class TestPreview(unittest.TestCase):
+    def test_data_sizes_and_preview_are_displayed(self) -> None:
+        import os
+
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PyQt6.QtWidgets import QApplication
+
+        from comp2.codecs_data import compress_data
+        from comp2.models import CandidateResult, Decision, Metrics, Profile, SearchConfig, SearchReport
+        from comp2.ui import MainWindow
+
+        application = QApplication.instance() or QApplication([])
+        window = MainWindow()
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "source.txt"
+            source.write_bytes(b"donnees repetitives " * 20)
+            spec = {"id": "zlib-9", "mode": "lossless", "algo": "zlib", "level": 9, "transform": "none"}
+            payload = compress_data(source.read_bytes(), spec)
+            winner = CandidateResult(
+                id="zlib-9", family="data", mode="lossless", params=spec, payload=payload,
+                original_size=source.stat().st_size, metrics=Metrics(psnr=math.inf, exact=True),
+                duration_s=0.1,
+            )
+            report = SearchReport(
+                profile=Profile(
+                    path=str(source), family="data", size=source.stat().st_size,
+                    extension=".txt", entropy=3.0, details={}, warnings=[],
+                ),
+                config=SearchConfig(),
+                results=[winner],
+                decision=Decision(selected_id="zlib-9", reason="ok", target_reached=True),
+            )
+            window._on_success(report)
+            self.assertIn(f"{source.stat().st_size} octets", window.before_size.text())
+            self.assertIn(f"{len(payload)} octets", window.after_size.text())
+            self.assertIn("%", window.after_size.text())
+            self.assertIn("donnees repetitives", window.after_view.text())
+        application.quit()
+
+    def test_image_previews_are_displayed(self) -> None:
+        import os
+
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PIL import Image
+        from PyQt6.QtWidgets import QApplication
+
+        from comp2.codecs_image import encode_image
+        from comp2.models import CandidateResult, Decision, Metrics, Profile, SearchConfig, SearchReport
+        from comp2.ui import MainWindow
+
+        application = QApplication.instance() or QApplication([])
+        window = MainWindow()
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "image.png"
+            gradient = np.tile(np.linspace(0, 255, 64, dtype=np.uint8), (64, 1))
+            Image.fromarray(gradient).save(source)
+            spec = {"id": "png-opt", "codec": "png", "mode": "lossless", "quality": None}
+            payload = encode_image(gradient, "L", spec)
+            winner = CandidateResult(
+                id="png-opt", family="image", mode="lossless", params=spec, payload=payload,
+                original_size=source.stat().st_size,
+                metrics=Metrics(psnr=math.inf, exact=True), duration_s=0.1,
+            )
+            report = SearchReport(
+                profile=Profile(
+                    path=str(source), family="image", size=source.stat().st_size,
+                    extension=".png", entropy=3.0, details={}, warnings=[],
+                ),
+                config=SearchConfig(),
+                results=[winner],
+                decision=Decision(selected_id="png-opt", reason="ok", target_reached=True),
+            )
+            window._on_success(report)
+            self.assertFalse(window.before_view.pixmap().isNull())
+            self.assertFalse(window.after_view.pixmap().isNull())
+        application.quit()
+
+
+    def test_audio_and_video_previews_are_displayed(self) -> None:
+        import os
+
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PyQt6.QtWidgets import QApplication
+
+        from comp2.codecs_audio import encode_audio
+        from comp2.codecs_video import encode_video
+        from comp2.models import CandidateResult, Decision, Metrics, Profile, SearchConfig, SearchReport
+        from comp2.ui import MainWindow
+        from comp2.utils import run_command
+
+        application = QApplication.instance() or QApplication([])
+        window = MainWindow()
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            audio_path = root / "tone.wav"
+            t = np.arange(48000, dtype=np.float64) / 48000
+            samples = (0.3 * np.sin(2 * np.pi * 440 * t)).astype(np.float32)
+            with wave.open(str(audio_path), "wb") as handle:
+                handle.setnchannels(1)
+                handle.setsampwidth(2)
+                handle.setframerate(48000)
+                handle.writeframes((samples * 32767).astype("<i2").tobytes())
+            audio_spec = {"id": "flac-5", "codec": "flac", "mode": "lossless", "ext": ".flac", "level": "5"}
+            audio_payload = encode_audio(audio_path, audio_spec)
+            audio_winner = CandidateResult(
+                id="flac-5", family="audio", mode="lossless", params=audio_spec,
+                payload=audio_payload, original_size=audio_path.stat().st_size,
+                metrics=Metrics(psnr=math.inf, exact=True), duration_s=0.1,
+            )
+            audio_report = SearchReport(
+                profile=Profile(
+                    path=str(audio_path), family="audio", size=audio_path.stat().st_size,
+                    extension=".wav", entropy=3.0, details={"duration_s": 1.0}, warnings=[],
+                ),
+                config=SearchConfig(),
+                results=[audio_winner],
+                decision=Decision(selected_id="flac-5", reason="ok", target_reached=True),
+            )
+            window._on_success(audio_report)
+            self.assertFalse(window.before_view.pixmap().isNull())
+            self.assertFalse(window.after_view.pixmap().isNull())
+
+            video_path = root / "video.mp4"
+            run_command(
+                [
+                    "ffmpeg", "-v", "error", "-y",
+                    "-f", "lavfi", "-i", "testsrc2=size=160x120:rate=10:duration=1",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(video_path),
+                ]
+            )
+            config = SearchConfig(max_video_seconds=1.0, video_fps_cap=2.0, video_max_frames=3)
+            size = (160, 120)
+            video_spec = {"id": "x264-crf28", "codec": "libx264", "mode": "lossy", "ext": ".mp4", "crf": 28}
+            video_payload = encode_video(video_path, video_spec, config, size)
+            video_winner = CandidateResult(
+                id="x264-crf28", family="video", mode="lossy", params=video_spec,
+                payload=video_payload, original_size=video_path.stat().st_size,
+                metrics=Metrics(psnr=40.0, ssim=0.98), duration_s=0.1,
+            )
+            video_report = SearchReport(
+                profile=Profile(
+                    path=str(video_path), family="video", size=video_path.stat().st_size,
+                    extension=".mp4", entropy=3.0,
+                    details={"width": 160, "height": 120, "duration_s": 1.0}, warnings=[],
+                ),
+                config=config,
+                results=[video_winner],
+                decision=Decision(selected_id="x264-crf28", reason="ok", target_reached=True),
+            )
+            window._on_success(video_report)
+            self.assertFalse(window.before_view.pixmap().isNull())
+            self.assertFalse(window.after_view.pixmap().isNull())
+        application.quit()
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from . import codecs_audio, codecs_data, codecs_image, codecs_video
+from . import codecs_audio, codecs_data, codecs_image, codecs_video, formats
 from .metrics import (
     lossless_metrics,
     metrics_from_arrays,
@@ -34,6 +34,7 @@ def run_search(
     rounds: list[list[dict[str, Any]]] = []
     reference: Any = None
     extra: dict[str, Any] = {}
+    preserve_extension = settings.preserve_format and profile.extension
 
     if callback:
         callback("Profilage terminé : famille " + family, 5)
@@ -58,6 +59,10 @@ def run_search(
     else:
         raise ValueError(f"Famille non prise en charge : {family}")
 
+    if preserve_extension and family in ("image", "audio", "video"):
+        extension = str(preserve_extension)
+        rounds = [formats.preserve_specs(family, extension)]
+
     duration = float(profile.details.get("duration_s", 0.0))
     window = settings.max_video_seconds
     encode_settings = settings
@@ -67,6 +72,8 @@ def run_search(
         encode_settings = replace(settings, max_video_seconds=max(duration, 0.1))
         factor = 1.0
         note = "Vidéo courte : encodage intégral, métriques calculées sur un échantillon de images."
+    if settings.preserve_format:
+        note += f" Format d'origine conservé : {profile.extension or 'extension inconnue'}."
     results: list[CandidateResult] = []
     total = sum(len(group) for group in rounds)
     evaluated = 0
@@ -82,7 +89,10 @@ def run_search(
             estimated: int | None = None
             error: str | None = None
             try:
-                if family == "data":
+                if spec.get("copy"):
+                    payload = Path(profile.path).read_bytes()
+                    metrics = lossless_metrics()
+                elif family == "data":
                     payload = codecs_data.compress_data(reference, spec)
                     if codecs_data.decompress_data(payload, spec) != reference:
                         raise RuntimeError("Le round-trip ne restitue pas les octets d'origine.")

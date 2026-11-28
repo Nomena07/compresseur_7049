@@ -52,15 +52,23 @@ La fenêtre « COMP2 — Optimiseur multi-formats » s'ouvre.
 Utilisation minimale dans l'interface :
   1. Cliquer sur « Parcourir… » et choisir un fichier.
   2. (Optionnel) « Profiler » pour voir la famille, la taille et l'entropie.
-  3. Ajuster les contraintes si besoin (audio/vidéo : secondes et images max).
-     Case « Explorer toutes les combinaisons » = recherche exhaustive (plus lente).
-  4. Cliquer sur « Lancer la recherche » et attendre la barre de progression.
+   3. Ajuster les contraintes si besoin (audio/vidéo : secondes et images max).
+      Case « Explorer toutes les combinaisons » = recherche exhaustive (plus lente).
+      Case « Conserver le format d'origine » = ne tester que les codecs capables
+      de produire la même extension que le fichier source (ex. .mp4 -> .mp4).
+   4. Cliquer sur « Lancer la recherche » et attendre la barre de progression.
   5. Le tableau affiche les candidats retenus ; « Afficher les candidats écartés »
      permet de voir aussi les candidats rejetés (diagnostic).
   6. « Enregistrer le .bin » (fichier compressé + métadonnées) et/ou
      « Exporter le rapport » (.json), puis « Restaurer… » pour récupérer le fichier original.
 
 La qualité prime toujours sur l'objectif de réduction (par défaut 70 %).
+
+Avec « Conserver le format d'origine », le format et l'extension ne changent pas ;
+seule la taille peut varier. En mode avec perte, le contenu est réencodé ; en mode
+sans perte, le contenu reconstruit est identique (ou une copie conforme si aucun
+encodeur compatible n'existe). La restauration propose automatiquement l'extension
+d'origine. Le choix est conservé dans les métadonnées du .bin ("preserve_format").
 
 ------------------------------------------------------------
 3. LANCER LES TESTS (vérification que tout fonctionne)

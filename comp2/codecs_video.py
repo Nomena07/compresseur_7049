@@ -9,6 +9,20 @@ import numpy as np
 from .models import SearchConfig
 from .utils import run_command
 
+FORMATS = {
+    ".mkv": "matroska",
+    ".mp4": "mp4",
+    ".m4v": "mp4",
+    ".webm": "webm",
+    ".avi": "avi",
+    ".mov": "mov",
+    ".ts": "mpegts",
+    ".flv": "flv",
+    ".wmv": "asf",
+    ".mpg": "mpeg",
+    ".mpeg": "mpeg",
+}
+
 
 def video_candidates() -> list[dict[str, Any]]:
     specs: list[dict[str, Any]] = [
@@ -83,6 +97,8 @@ def _size_after_options(spec: dict[str, Any], size: tuple[int, int]) -> tuple[in
 
 def _rate_arguments(spec: dict[str, Any]) -> list[str]:
     bitrate = spec.get("bitrate")
+    if "qscale" in spec:
+        return ["-q:v", str(spec["qscale"])]
     if bitrate:
         value = str(bitrate)
         suffix = value[-1].lower() if value[-1].lower() in ("k", "m") else ""
@@ -98,28 +114,32 @@ def encode_video(
     codec = spec["codec"]
     preset = spec.get("preset", "ultrafast")
     cpu_used = str(spec.get("cpu_used", 8))
+    pixel_format = spec.get("pix_fmt", "yuv420p")
     if codec == "ffv1":
-        args = ["-c:v", "ffv1", "-level", str(spec["level"]), "-pix_fmt", "yuv420p"]
+        args = ["-c:v", "ffv1", "-level", str(spec["level"]), "-pix_fmt", pixel_format]
         extension = ".mkv"
     elif codec == "libx264":
-        args = [
-            "-c:v", "libx264", "-preset", preset, *_rate_arguments(spec), "-pix_fmt", "yuv420p"
-        ]
+        rate = ["-qp", str(spec["qp"])] if "qp" in spec else _rate_arguments(spec)
+        args = ["-c:v", "libx264", "-preset", preset, *rate, "-pix_fmt", pixel_format]
         extension = ".mp4"
     elif codec == "libx265":
         args = [
-            "-c:v", "libx265", "-preset", preset, *_rate_arguments(spec), "-pix_fmt", "yuv420p"
+            "-c:v", "libx265", "-preset", preset, *_rate_arguments(spec), "-pix_fmt", pixel_format
         ]
         extension = ".mkv"
     elif codec in ("libvpx-vp9", "libvpx"):
         rate = ["-b:v", str(spec["bitrate"])] if spec.get("bitrate") else ["-b:v", "0", "-crf", str(spec["crf"])]
         args = [
             "-c:v", codec, *rate, "-deadline", "realtime",
-            "-cpu-used", cpu_used, "-pix_fmt", "yuv420p",
+            "-cpu-used", cpu_used, "-pix_fmt", pixel_format,
         ]
         extension = ".webm"
+    elif codec in ("mpeg4", "mjpeg", "mpeg2video", "flv", "wmv2"):
+        args = ["-c:v", codec, *_rate_arguments(spec), "-pix_fmt", pixel_format]
+        extension = ".mkv"
     else:
         raise ValueError(f"Codec vidéo inconnu : {codec}")
+    extension = spec.get("ext", extension)
     filters = [f"scale={width}:{height}"]
     if spec.get("fps"):
         filters.append(f"fps={spec['fps']}")
@@ -130,6 +150,6 @@ def encode_video(
             "-t", str(config.max_video_seconds),
             "-i", str(path), "-an", "-map", "0:v:0",
             "-vf", ",".join(filters),
-        ] + args + ["-f", {".mkv": "matroska", ".mp4": "mp4", ".webm": "webm"}[extension], str(output)]
+        ] + args + ["-f", FORMATS[extension], str(output)]
         run_command(command, timeout=900)
         return output.read_bytes()

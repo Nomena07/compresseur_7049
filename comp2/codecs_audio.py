@@ -11,6 +11,20 @@ from .utils import run_command
 SAMPLE_RATE = 48000
 CHANNELS = 2
 
+FORMATS = {
+    ".flac": "flac",
+    ".opus": "opus",
+    ".ogg": "ogg",
+    ".oga": "ogg",
+    ".mp3": "mp3",
+    ".m4a": "mp4",
+    ".aac": "adts",
+    ".wav": "wav",
+    ".aiff": "aiff",
+    ".aif": "aiff",
+    ".wma": "asf",
+}
+
 
 def audio_candidates() -> list[dict[str, Any]]:
     return [
@@ -77,14 +91,24 @@ def encode_audio(path: str | Path, spec: dict[str, Any]) -> bytes:
     elif codec == "aac":
         args = ["-c:a", "aac", "-b:a", str(spec["bitrate"])]
         extension = ".m4a"
+    elif codec in ("pcm_f32le", "pcm_s24be", "pcm_s16le"):
+        args = ["-c:a", codec]
+        extension = ".wav"
+    elif codec == "aac_adts":
+        args = ["-c:a", "aac", "-b:a", str(spec["bitrate"])]
+        extension = ".aac"
+    elif codec == "wmav2":
+        args = ["-c:a", "wmav2", "-b:a", str(spec["bitrate"])]
+        extension = ".wma"
     else:
         raise ValueError(f"Codec audio inconnu : {codec}")
+    extension = spec.get("ext", extension)
     with tempfile.TemporaryDirectory() as folder:
         output = Path(folder) / f"encoded{extension}"
         run_command(
             ["ffmpeg", "-v", "error", "-y", "-i", str(path), "-vn", "-map", "0:a:0"]
             + args
-            + ["-f", "mp4" if extension == ".m4a" else extension.lstrip("."), str(output)],
+            + ["-f", FORMATS.get(extension, extension.lstrip(".")), str(output)],
             timeout=600,
         )
         return output.read_bytes()
