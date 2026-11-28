@@ -1,0 +1,416 @@
+{
+  "profile": {
+    "path": "/media/nomena/Ventoy/test/Facebook 1898856554319103(720P_HD).mp4",
+    "family": "video",
+    "size": 3110960,
+    "extension": ".mp4",
+    "entropy_bits_per_byte": 7.9817599797381735,
+    "details": {
+      "duration_s": 23.473,
+      "width": 720,
+      "height": 1280,
+      "fps": "30/1",
+      "codec": "h264"
+    },
+    "warnings": []
+  },
+  "config": {
+    "target_reduction": 70.0,
+    "psnr_min": 35.0,
+    "ssim_min": 0.95,
+    "exhaustive": false,
+    "max_audio_seconds": 20.0,
+    "max_video_seconds": 8.0,
+    "video_fps_cap": 2.0,
+    "video_max_frames": 12,
+    "video_max_width": 480
+  },
+  "method_note": "Vidéo : évaluation sur des images consécutives et une résolution réduite ; taille estimée au prorata de la durée.",
+  "decision": {
+    "selected_id": "x265-crf30-medium",
+    "reason": "Objectif de 70 % atteint avec quality gate respected : x265-crf30-medium offre 71.5 % de réduction, PSNR 36.92 dB et SSIM 0.97.",
+    "target_reached": true,
+    "alternatives": []
+  },
+  "candidates": [
+    {
+      "id": "ffv1-lossless",
+      "mode": "lossless",
+      "params": {
+        "id": "ffv1-lossless",
+        "codec": "ffv1",
+        "mode": "lossless",
+        "ext": ".mkv",
+        "level": "3"
+      },
+      "compressed_size": 23624638,
+      "estimated_size": 69317640,
+      "reduction_percent": -2128.1752256538175,
+      "duration_s": 4.184224368999821,
+      "metrics": {
+        "mae": 0.0,
+        "mse": 0.0,
+        "psnr": Infinity,
+        "ssim": 1.0,
+        "rms_original": null,
+        "rms_reconstructed": null,
+        "dynamic_range_db": null,
+        "snr_db": null,
+        "exact": true
+      },
+      "error": null
+    },
+    {
+      "id": "x264-crf28",
+      "mode": "lossy",
+      "params": {
+        "id": "x264-crf28",
+        "codec": "libx264",
+        "mode": "lossy",
+        "ext": ".mp4",
+        "crf": 28
+      },
+      "compressed_size": 1413989,
+      "estimated_size": 4148820,
+      "reduction_percent": -33.36140612544038,
+      "duration_s": 2.8867312470001707,
+      "metrics": {
+        "mae": 1.9993157201405147,
+        "mse": 12.194154143897995,
+        "psnr": 37.26928680316403,
+        "ssim": 0.9641829828421274,
+        "rms_original": null,
+        "rms_reconstructed": null,
+        "dynamic_range_db": null,
+        "snr_db": null,
+        "exact": false
+      },
+      "error": null
+    },
+    {
+      "id": "x265-crf28",
+      "mode": "lossy",
+      "params": {
+        "id": "x265-crf28",
+        "codec": "libx265",
+        "mode": "lossy",
+        "ext": ".mkv",
+        "crf": 28
+      },
+      "compressed_size": 329603,
+      "estimated_size": 967096,
+      "reduction_percent": 68.91326150127293,
+      "duration_s": 5.099962355000116,
+      "metrics": {
+        "mae": 2.2205169436854884,
+        "mse": 15.795459073315117,
+        "psnr": 36.145481082709175,
+        "ssim": 0.9608701583411959,
+        "rms_original": null,
+        "rms_reconstructed": null,
+        "dynamic_range_db": null,
+        "snr_db": null,
+        "exact": false
+      },
+      "error": null
+    },
+    {
+      "id": "x264-crf23",
+      "mode": "lossy",
+      "params": {
+        "id": "x264-crf23",
+        "codec": "libx264",
+        "mode": "lossy",
+        "ext": ".mp4",
+        "crf": 23
+      },
+      "compressed_size": 2512757,
+      "estimated_size": 7372743,
+      "reduction_percent": -136.99253606603747,
+      "duration_s": 3.397391174999939,
+      "metrics": {
+        "mae": 1.4267738556032616,
+        "mse": 6.000172323597017,
+        "psnr": 40.349166374655006,
+        "ssim": 0.9779869781600105,
+        "rms_original": null,
+        "rms_reconstructed": null,
+        "dynamic_range_db": null,
+        "snr_db": null,
+        "exact": false
+      },
+      "error": null
+    },
+    {
+      "id": "x265-crf23",
+      "mode": "lossy",
+      "params": {
+        "id": "x265-crf23",
+        "codec": "libx265",
+        "mode": "lossy",
+        "ext": ".mkv",
+        "crf": 23
+      },
+      "compressed_size": 616037,
+      "estimated_size": 1807529,
+      "reduction_percent": 41.898031475814534,
+      "duration_s": 6.272374205999768,
+      "metrics": {
+        "mae": 1.6423928246161854,
+        "mse": 8.441828351331425,
+        "psnr": 38.86643843519488,
+        "ssim": 0.9747962372170553,
+        "rms_original": null,
+        "rms_reconstructed": null,
+        "dynamic_range_db": null,
+        "snr_db": null,
+        "exact": false
+      },
+      "error": null
+    },
+    {
+      "id": "x264-crf18",
+      "mode": "lossy",
+      "params": {
+        "id": "x264-crf18",
+        "codec": "libx264",
+        "mode": "lossy",
+        "ext": ".mp4",
+        "crf": 18
+      },
+      "compressed_size": 4339072,
+      "estimated_size": 12731379,
+      "reduction_percent": -309.242773934734,
+      "duration_s": 3.268787558999975,
+      "metrics": {
+        "mae": 1.0031262875140947,
+        "mse": 2.9566302232413917,
+        "psnr": 43.42283348836808,
+        "ssim": 0.9863452977604336,
+        "rms_original": null,
+        "rms_reconstructed": null,
+        "dynamic_range_db": null,
+        "snr_db": null,
+        "exact": false
+      },
+      "error": null
+    },
+    {
+      "id": "x265-crf18",
+      "mode": "lossy",
+      "params": {
+        "id": "x265-crf18",
+        "codec": "libx265",
+        "mode": "lossy",
+        "ext": ".mkv",
+        "crf": 18
+      },
+      "compressed_size": 1160406,
+      "estimated_size": 3404776,
+      "reduction_percent": -9.444544449301828,
+      "duration_s": 8.538986979000128,
+      "metrics": {
+        "mae": 1.2094232478966085,
+        "mse": 4.528366103955243,
+        "psnr": 41.5713882994472,
+        "ssim": 0.9831819517744913,
+        "rms_original": null,
+        "rms_reconstructed": null,
+        "dynamic_range_db": null,
+        "snr_db": null,
+        "exact": false
+      },
+      "error": null
+    },
+    {
+      "id": "vp9-crf36",
+      "mode": "lossy",
+      "params": {
+        "id": "vp9-crf36",
+        "codec": "libvpx-vp9",
+        "mode": "lossy",
+        "ext": ".webm",
+        "crf": 36
+      },
+      "compressed_size": 843815,
+      "estimated_size": 2475858,
+      "reduction_percent": 20.41498444210147,
+      "duration_s": 4.942670759000066,
+      "metrics": {
+        "mae": 1.4519368955460148,
+        "mse": 6.533801514116575,
+        "psnr": 39.97914423662869,
+        "ssim": 0.9806017114056482,
+        "rms_original": null,
+        "rms_reconstructed": null,
+        "dynamic_range_db": null,
+        "snr_db": null,
+        "exact": false
+      },
+      "error": null
+    },
+    {
+      "id": "vp8-crf36",
+      "mode": "lossy",
+      "params": {
+        "id": "vp8-crf36",
+        "codec": "libvpx",
+        "mode": "lossy",
+        "ext": ".webm",
+        "crf": 36
+      },
+      "compressed_size": 275364,
+      "estimated_size": 807952,
+      "reduction_percent": 74.0288528299946,
+      "duration_s": 5.385791263000101,
+      "metrics": {
+        "mae": 4.773401517369243,
+        "mse": 64.05096095986208,
+        "psnr": 30.065547109958747,
+        "ssim": 0.9088013420502344,
+        "rms_original": null,
+        "rms_reconstructed": null,
+        "dynamic_range_db": null,
+        "snr_db": null,
+        "exact": false
+      },
+      "error": null
+    },
+    {
+      "id": "vp9-crf32",
+      "mode": "lossy",
+      "params": {
+        "id": "vp9-crf32",
+        "codec": "libvpx-vp9",
+        "mode": "lossy",
+        "ext": ".webm",
+        "crf": 32
+      },
+      "compressed_size": 1102231,
+      "estimated_size": 3234083,
+      "reduction_percent": -3.9577172319798404,
+      "duration_s": 4.626807138999993,
+      "metrics": {
+        "mae": 1.2300969294821753,
+        "mse": 4.930971219316506,
+        "psnr": 41.20147893183356,
+        "ssim": 0.9841436015235053,
+        "rms_original": null,
+        "rms_reconstructed": null,
+        "dynamic_range_db": null,
+        "snr_db": null,
+        "exact": false
+      },
+      "error": null
+    },
+    {
+      "id": "vp8-crf32",
+      "mode": "lossy",
+      "params": {
+        "id": "vp8-crf32",
+        "codec": "libvpx",
+        "mode": "lossy",
+        "ext": ".webm",
+        "crf": 32
+      },
+      "compressed_size": 266924,
+      "estimated_size": 783188,
+      "reduction_percent": 74.82487720832155,
+      "duration_s": 4.609740834000149,
+      "metrics": {
+        "mae": 4.043637037579149,
+        "mse": 36.63879327402637,
+        "psnr": 32.49139199449112,
+        "ssim": 0.9354958534240723,
+        "rms_original": null,
+        "rms_reconstructed": null,
+        "dynamic_range_db": null,
+        "snr_db": null,
+        "exact": false
+      },
+      "error": null
+    },
+    {
+      "id": "vp9-crf28",
+      "mode": "lossy",
+      "params": {
+        "id": "vp9-crf28",
+        "codec": "libvpx-vp9",
+        "mode": "lossy",
+        "ext": ".webm",
+        "crf": 28
+      },
+      "compressed_size": 1427036,
+      "estimated_size": 4187102,
+      "reduction_percent": -34.591958752282245,
+      "duration_s": 4.384118029000092,
+      "metrics": {
+        "mae": 1.0798144217841965,
+        "mse": 3.8359898814944917,
+        "psnr": 42.292029079419905,
+        "ssim": 0.9865252938535479,
+        "rms_original": null,
+        "rms_reconstructed": null,
+        "dynamic_range_db": null,
+        "snr_db": null,
+        "exact": false
+      },
+      "error": null
+    },
+    {
+      "id": "vp8-crf28",
+      "mode": "lossy",
+      "params": {
+        "id": "vp8-crf28",
+        "codec": "libvpx",
+        "mode": "lossy",
+        "ext": ".webm",
+        "crf": 28
+      },
+      "compressed_size": 266924,
+      "estimated_size": 783188,
+      "reduction_percent": 74.82487720832155,
+      "duration_s": 4.6976447520000875,
+      "metrics": {
+        "mae": 4.043637037579149,
+        "mse": 36.63879327402637,
+        "psnr": 32.49139199449112,
+        "ssim": 0.9354958534240723,
+        "rms_original": null,
+        "rms_reconstructed": null,
+        "dynamic_range_db": null,
+        "snr_db": null,
+        "exact": false
+      },
+      "error": null
+    },
+    {
+      "id": "x265-crf30-medium",
+      "mode": "lossy",
+      "params": {
+        "id": "x265-crf30-medium",
+        "codec": "libx265",
+        "mode": "lossy",
+        "ext": ".mkv",
+        "crf": 30,
+        "preset": "medium"
+      },
+      "compressed_size": 301995,
+      "estimated_size": 886091,
+      "reduction_percent": 71.51712011726283,
+      "duration_s": 8.02965785699962,
+      "metrics": {
+        "mae": 1.9648181352459015,
+        "mse": 13.218065923432215,
+        "psnr": 36.919124473392905,
+        "ssim": 0.9718448999855255,
+        "rms_original": null,
+        "rms_reconstructed": null,
+        "dynamic_range_db": null,
+        "snr_db": null,
+        "exact": false
+      },
+      "error": null
+    }
+  ]
+}

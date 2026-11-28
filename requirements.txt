@@ -1,0 +1,10 @@
+PyQt6>=6.5
+Pillow>=10
+numpy>=1.24
+scipy>=1.10
+brotli>=1.1
+lz4>=4.3
+zstandard>=0.22
+zopfli>=0.2
+imagecodecs>=2024.1
+ffmpeg>=6.0

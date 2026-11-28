@@ -1,0 +1,91 @@
+{
+  "profile": {
+    "path": "/media/nomena/Ventoy/test/Lensa Tekno20261127_162630_Google_pixel_8_pro.mp4",
+    "family": "video",
+    "size": 82581871,
+    "extension": ".mp4",
+    "entropy_bits_per_byte": 7.999793656660035,
+    "details": {
+      "duration_s": 32.811,
+      "width": 1920,
+      "height": 1080,
+      "fps": "359/12",
+      "codec": "h264"
+    },
+    "warnings": []
+  },
+  "config": {
+    "target_reduction": 70.0,
+    "psnr_min": 35.0,
+    "ssim_min": 0.95,
+    "exhaustive": false,
+    "max_audio_seconds": 20.0,
+    "max_video_seconds": 8.0,
+    "video_fps_cap": 2.0,
+    "video_max_frames": 12,
+    "video_max_width": 480
+  },
+  "method_note": "Vidéo : évaluation sur des images consécutives et une résolution réduite ; taille estimée au prorata de la durée.",
+  "decision": {
+    "selected_id": "x264-crf28",
+    "reason": "Objectif de 70 % atteint avec quality gate respected : x264-crf28 offre 95.3 % de réduction, PSNR 39.91 dB et SSIM 0.96.",
+    "target_reached": true,
+    "alternatives": []
+  },
+  "candidates": [
+    {
+      "id": "ffv1-lossless",
+      "mode": "lossless",
+      "params": {
+        "id": "ffv1-lossless",
+        "codec": "ffv1",
+        "mode": "lossless",
+        "ext": ".mkv",
+        "level": "3"
+      },
+      "compressed_size": 18416319,
+      "estimated_size": 75532230,
+      "reduction_percent": 8.536547930719562,
+      "duration_s": 5.769055863999711,
+      "metrics": {
+        "mae": 0.876121827846365,
+        "mse": 1.3533209019204389,
+        "psnr": 46.8167957135926,
+        "ssim": 0.991663169529703,
+        "rms_original": null,
+        "rms_reconstructed": null,
+        "dynamic_range_db": null,
+        "snr_db": null,
+        "exact": false
+      },
+      "error": null
+    },
+    {
+      "id": "x264-crf28",
+      "mode": "lossy",
+      "params": {
+        "id": "x264-crf28",
+        "codec": "libx264",
+        "mode": "lossy",
+        "ext": ".mp4",
+        "crf": 28
+      },
+      "compressed_size": 939905,
+      "estimated_size": 3854902,
+      "reduction_percent": 95.33202390146865,
+      "duration_s": 3.8136104850000265,
+      "metrics": {
+        "mae": 1.9620408950617285,
+        "mse": 6.63388974622771,
+        "psnr": 39.91312111502175,
+        "ssim": 0.9587232834762998,
+        "rms_original": null,
+        "rms_reconstructed": null,
+        "dynamic_range_db": null,
+        "snr_db": null,
+        "exact": false
+      },
+      "error": null
+    }
+  ]
+}

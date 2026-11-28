@@ -1,0 +1,192 @@
+{
+  "profile": {
+    "path": "/media/nomena/Ventoy/test/Lensa Tekno20261127_162342_Google_pixel_8_pro.jpg",
+    "family": "image",
+    "size": 8680337,
+    "extension": ".jpg",
+    "entropy_bits_per_byte": 7.868205708770075,
+    "details": {
+      "width": 4000,
+      "height": 3000,
+      "mode": "RGB",
+      "format": "JPEG"
+    },
+    "warnings": []
+  },
+  "config": {
+    "target_reduction": 70.0,
+    "psnr_min": 35.0,
+    "ssim_min": 0.95,
+    "exhaustive": false,
+    "max_audio_seconds": 20.0,
+    "max_video_seconds": 8.0,
+    "video_fps_cap": 2.0,
+    "video_max_frames": 12,
+    "video_max_width": 480
+  },
+  "method_note": "Images : qualité mesurée en PSNR et SSIM sur l'image reconstruite.",
+  "decision": {
+    "selected_id": "webp-q90",
+    "reason": "Objectif de 70 % atteint avec quality gate respected : webp-q90 offre 73.4 % de réduction, PSNR 41.38 dB et SSIM 0.98.",
+    "target_reached": true,
+    "alternatives": []
+  },
+  "candidates": [
+    {
+      "id": "png-opt",
+      "mode": "lossless",
+      "params": {
+        "id": "png-opt",
+        "codec": "png",
+        "mode": "lossless",
+        "quality": null
+      },
+      "compressed_size": 16709358,
+      "estimated_size": null,
+      "reduction_percent": -92.49665076367425,
+      "duration_s": 28.27134497499992,
+      "metrics": {
+        "mae": 0.0,
+        "mse": 0.0,
+        "psnr": Infinity,
+        "ssim": 1.0,
+        "rms_original": null,
+        "rms_reconstructed": null,
+        "dynamic_range_db": null,
+        "snr_db": null,
+        "exact": true
+      },
+      "error": null
+    },
+    {
+      "id": "webp-lossless",
+      "mode": "lossless",
+      "params": {
+        "id": "webp-lossless",
+        "codec": "webp-lossless",
+        "mode": "lossless",
+        "quality": null
+      },
+      "compressed_size": 11531926,
+      "estimated_size": null,
+      "reduction_percent": -32.85113239267092,
+      "duration_s": 22.720894191000298,
+      "metrics": {
+        "mae": 0.0,
+        "mse": 0.0,
+        "psnr": Infinity,
+        "ssim": 1.0,
+        "rms_original": null,
+        "rms_reconstructed": null,
+        "dynamic_range_db": null,
+        "snr_db": null,
+        "exact": true
+      },
+      "error": null
+    },
+    {
+      "id": "jpeg-q95",
+      "mode": "lossy",
+      "params": {
+        "id": "jpeg-q95",
+        "codec": "jpeg",
+        "mode": "lossy",
+        "quality": 95
+      },
+      "compressed_size": 4118989,
+      "estimated_size": null,
+      "reduction_percent": 52.54805199383388,
+      "duration_s": 5.247168215000329,
+      "metrics": {
+        "mae": 1.1818863055555555,
+        "mse": 2.89535125,
+        "psnr": 43.51379103103824,
+        "ssim": 0.9866679509480795,
+        "rms_original": null,
+        "rms_reconstructed": null,
+        "dynamic_range_db": null,
+        "snr_db": null,
+        "exact": false
+      },
+      "error": null
+    },
+    {
+      "id": "webp-q95",
+      "mode": "lossy",
+      "params": {
+        "id": "webp-q95",
+        "codec": "webp",
+        "mode": "lossy",
+        "quality": 95
+      },
+      "compressed_size": 3378510,
+      "estimated_size": null,
+      "reduction_percent": 61.078584852177976,
+      "duration_s": 12.50370946899966,
+      "metrics": {
+        "mae": 1.1689515,
+        "mse": 2.553738222222222,
+        "psnr": 44.05903984178241,
+        "ssim": 0.9856919447580973,
+        "rms_original": null,
+        "rms_reconstructed": null,
+        "dynamic_range_db": null,
+        "snr_db": null,
+        "exact": false
+      },
+      "error": null
+    },
+    {
+      "id": "jpeg-q90",
+      "mode": "lossy",
+      "params": {
+        "id": "jpeg-q90",
+        "codec": "jpeg",
+        "mode": "lossy",
+        "quality": 90
+      },
+      "compressed_size": 2847401,
+      "estimated_size": null,
+      "reduction_percent": 67.1971145820721,
+      "duration_s": 5.264742696999747,
+      "metrics": {
+        "mae": 1.6621585833333334,
+        "mse": 6.143752916666666,
+        "psnr": 40.246466195160025,
+        "ssim": 0.980199933052063,
+        "rms_original": null,
+        "rms_reconstructed": null,
+        "dynamic_range_db": null,
+        "snr_db": null,
+        "exact": false
+      },
+      "error": null
+    },
+    {
+      "id": "webp-q90",
+      "mode": "lossy",
+      "params": {
+        "id": "webp-q90",
+        "codec": "webp",
+        "mode": "lossy",
+        "quality": 90
+      },
+      "compressed_size": 2309234,
+      "estimated_size": null,
+      "reduction_percent": 73.39695451916211,
+      "duration_s": 11.182697553999787,
+      "metrics": {
+        "mae": 1.5656512222222223,
+        "mse": 4.736926555555556,
+        "psnr": 41.37583709676838,
+        "ssim": 0.9788451393445333,
+        "rms_original": null,
+        "rms_reconstructed": null,
+        "dynamic_range_db": null,
+        "snr_db": null,
+        "exact": false
+      },
+      "error": null
+    }
+  ]
+}

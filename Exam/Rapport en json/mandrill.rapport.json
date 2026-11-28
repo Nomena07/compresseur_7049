@@ -1,0 +1,114 @@
+{
+  "profile": {
+    "path": "/media/nomena/Ventoy/test/mandrill.tif",
+    "family": "image",
+    "size": 3145868,
+    "extension": ".tif",
+    "entropy_bits_per_byte": 7.573372259815072,
+    "details": {
+      "width": 1024,
+      "height": 1024,
+      "mode": "RGB",
+      "format": "TIFF"
+    },
+    "warnings": []
+  },
+  "config": {
+    "target_reduction": 70.0,
+    "psnr_min": 35.0,
+    "ssim_min": 0.95,
+    "exhaustive": false,
+    "max_audio_seconds": 20.0,
+    "max_video_seconds": 8.0,
+    "video_fps_cap": 2.0,
+    "video_max_frames": 12,
+    "video_max_width": 480
+  },
+  "method_note": "Images : qualité mesurée en PSNR et SSIM sur l'image reconstruite.",
+  "decision": {
+    "selected_id": "jpeg-q95",
+    "reason": "Objectif de 70 % atteint avec quality gate respected : jpeg-q95 offre 81.1 % de réduction, PSNR 36.72 dB et SSIM 0.98.",
+    "target_reached": true,
+    "alternatives": []
+  },
+  "candidates": [
+    {
+      "id": "png-opt",
+      "mode": "lossless",
+      "params": {
+        "id": "png-opt",
+        "codec": "png",
+        "mode": "lossless",
+        "quality": null
+      },
+      "compressed_size": 2271579,
+      "estimated_size": null,
+      "reduction_percent": 27.791661951486834,
+      "duration_s": 0.9544577560000107,
+      "metrics": {
+        "mae": 0.0,
+        "mse": 0.0,
+        "psnr": Infinity,
+        "ssim": 1.0,
+        "rms_original": null,
+        "rms_reconstructed": null,
+        "dynamic_range_db": null,
+        "snr_db": null,
+        "exact": true
+      },
+      "error": null
+    },
+    {
+      "id": "webp-lossless",
+      "mode": "lossless",
+      "params": {
+        "id": "webp-lossless",
+        "codec": "webp-lossless",
+        "mode": "lossless",
+        "quality": null
+      },
+      "compressed_size": 1625464,
+      "estimated_size": null,
+      "reduction_percent": 48.33019058650903,
+      "duration_s": 2.8668327659997885,
+      "metrics": {
+        "mae": 0.0,
+        "mse": 0.0,
+        "psnr": Infinity,
+        "ssim": 1.0,
+        "rms_original": null,
+        "rms_reconstructed": null,
+        "dynamic_range_db": null,
+        "snr_db": null,
+        "exact": true
+      },
+      "error": null
+    },
+    {
+      "id": "jpeg-q95",
+      "mode": "lossy",
+      "params": {
+        "id": "jpeg-q95",
+        "codec": "jpeg",
+        "mode": "lossy",
+        "quality": 95
+      },
+      "compressed_size": 593201,
+      "estimated_size": null,
+      "reduction_percent": 81.14348726647145,
+      "duration_s": 0.6095008310003323,
+      "metrics": {
+        "mae": 2.6367804209391275,
+        "mse": 13.826183319091797,
+        "psnr": 36.723780500441784,
+        "ssim": 0.9754879673322042,
+        "rms_original": null,
+        "rms_reconstructed": null,
+        "dynamic_range_db": null,
+        "snr_db": null,
+        "exact": false
+      },
+      "error": null
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+LANCEMENT DU PROJET — COMP2 (optimiseur multi-formats)
+======================================================
+
+Ce projet est une application graphique (PyQt6) qui analyse un fichier
+(données, image, audio ou vidéo), teste plusieurs codecs et propose le
+meilleur compromis taille / qualité. Aucun serveur ni base de données
+n'est à démarrer : il suffit de lancer Python + ffmpeg.
+
+------------------------------------------------------------
+1. PRÉREQUIS À INSTALLER UNE SEULE FOIS
+------------------------------------------------------------
+
+a) Python 3.10 ou plus récent (3.13 recommandé, version utilisée ici)
+   Vérifier :  python3 --version
+
+b) FFmpeg et FFprobe (binaires système, appelés automatiquement par le
+   code pour l'audio et la vidéo). Ils doivent être dans le PATH.
+   Debian / Ubuntu :
+       sudo apt update
+       sudo apt install ffmpeg
+   Fedora :
+       sudo dnf install ffmpeg
+   macOS :
+       brew install ffmpeg
+   Windows (winget) :
+       winget install --id Gyan.FFmpeg
+   Vérifier :  ffmpeg -version   et   ffprobe -version
+
+   NB : le paquet Python "ffmpeg" de requirements.txt n'installe PAS le
+   binaire système ; l'installation ci-dessus reste nécessaire.
+
+c) Dépendances Python (dans un environnement virtuel propre)
+   Depuis le dossier du projet :
+       python3 -m venv .venv
+       source .venv/bin/activate          # Windows : .venv\Scripts\activate
+       python -m pip install --upgrade pip
+       python -m pip install -r requirements.txt
+
+  requirements.txt contient : PyQt6, Pillow, numpy, scipy, brotli, lz4,
+  zstandard, zopfli, imagecodecs (AVIF/JPEG XL) et ffmpeg (librairie Python).
+
+------------------------------------------------------------
+2. LANCEMENT DE L'APPLICATION
+------------------------------------------------------------
+
+Depuis le dossier du projet, avec l'environnement virtuel activé :
+
+       python main.py
+
+La fenêtre « COMP2 — Optimiseur multi-formats » s'ouvre.
+
+Utilisation minimale dans l'interface :
+  1. Cliquer sur « Parcourir… » et choisir un fichier.
+  2. (Optionnel) « Profiler » pour voir la famille, la taille et l'entropie.
+  3. Ajuster les contraintes si besoin (audio/vidéo : secondes et images max).
+     Case « Explorer toutes les combinaisons » = recherche exhaustive (plus lente).
+  4. Cliquer sur « Lancer la recherche » et attendre la barre de progression.
+  5. Le tableau affiche les candidats retenus ; « Afficher les candidats écartés »
+     permet de voir aussi les candidats rejetés (diagnostic).
+  6. « Enregistrer le .bin » (fichier compressé + métadonnées) et/ou
+     « Exporter le rapport » (.json), puis « Restaurer… » pour récupérer le fichier original.
+
+La qualité prime toujours sur l'objectif de réduction (par défaut 70 %).
+
+------------------------------------------------------------
+3. LANCER LES TESTS (vérification que tout fonctionne)
+------------------------------------------------------------
+
+       python -m unittest discover -s tests -v
+
+Les tests génèrent eux-mêmes des fichiers temporaires (image, WAV, MP4 via
+ffmpeg) et vérifient les pipeline données / image / audio / vidéo / interface.
+
+------------------------------------------------------------
+4. CE QUI DOIT ÊTRE LANCÉ / SURVEILLÉ
+------------------------------------------------------------
+
+- Rien à lancer en arrière-plan : ffmpeg et ffprobe sont démarrés
+  automatiquement par le programme via subprocess (utils.run_command).
+- Garder le projet comme dossier courant (ou installer le paquet) pour que
+  l'import "from comp2.ui import launch" fonctionne.
+- Sur un serveur sans écran (pas de session graphique), PyQt6 ne peut pas
+  ouvrir de fenêtre. Les tests utilisent QT_QPA_PLATFORM=offscreen ;
+  pour un test manuel sans interface :
+       QT_QPA_PLATFORM=offscreen python -c "from comp2.evaluator import run_search; from comp2.models import SearchConfig; print(run_search('fichier', SearchConfig()).decision)"
+- Si PyQt6 affiche « Could not load the Qt platform plugin "xcb" », installer
+  les bibliothèques Qt sur Linux (ex. sudo apt install libxcb-cursor0)
+  ou utiliser QT_QPA_PLATFORM=offscreen.
+
+------------------------------------------------------------
+5. RACCOURCI (si l'environnement est déjà prêt)
+------------------------------------------------------------
+
+       source .venv/bin/activate && python main.py

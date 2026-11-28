@@ -1,0 +1,331 @@
+from __future__ import annotations
+
+import math
+import tempfile
+import unittest
+import wave
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+
+
+class TestMetrics(unittest.TestCase):
+    def test_identical_images(self) -> None:
+        from comp2.metrics import metrics_from_arrays
+
+        image = np.full((64, 64, 3), 128, dtype=np.uint8)
+        metrics = metrics_from_arrays(image, image)
+        self.assertTrue(metrics.exact)
+        self.assertEqual(metrics.mse, 0.0)
+        self.assertEqual(metrics.psnr, math.inf)
+        self.assertAlmostEqual(metrics.ssim or 0.0, 1.0, places=5)
+
+    def test_degraded_image(self) -> None:
+        from comp2.metrics import metrics_from_arrays
+
+        rng = np.random.default_rng(12)
+        image = rng.integers(0, 256, (64, 64, 3), dtype=np.uint8)
+        noisy = np.clip(image.astype(np.int16) + rng.integers(-20, 21, image.shape), 0, 255).astype(np.uint8)
+        metrics = metrics_from_arrays(image, noisy)
+        self.assertGreater(metrics.mae or 0.0, 0.0)
+        self.assertLess(metrics.psnr or 0.0, 40.0)
+        self.assertLess(metrics.ssim or 1.0, 1.0)
+
+    def test_audio_statistics(self) -> None:
+        from comp2.metrics import metrics_from_audio
+
+        t = np.linspace(0.0, 1.0, 48000, endpoint=False)
+        reference = np.column_stack((np.sin(2 * np.pi * 440 * t), np.cos(2 * np.pi * 220 * t)))
+        reconstructed = reference + 0.001
+        metrics = metrics_from_audio(reference, reconstructed)
+        self.assertGreater(metrics.psnr or 0.0, 35.0)
+        self.assertGreater(metrics.snr_db or 0.0, 0.0)
+        self.assertGreater(metrics.dynamic_range_db or 0.0, 0.0)
+
+
+class TestDataPipelines(unittest.TestCase):
+    def test_roundtrip_all_algorithms(self) -> None:
+        from comp2.codecs_data import compress_data, data_candidates, decompress_data
+
+        payload = (b"Compression multi-formats. " * 500) + bytes(range(256))
+        for spec in data_candidates(len(payload)):
+            with self.subTest(spec=spec["id"]):
+                compressed = compress_data(payload, spec)
+                self.assertEqual(decompress_data(compressed, spec), payload)
+
+
+class TestImagePipelines(unittest.TestCase):
+    def test_encoders(self) -> None:
+        from comp2.codecs_image import decode_image, encode_image, image_candidates
+
+        rng = np.random.default_rng(3)
+        image = rng.integers(0, 256, (96, 128, 3), dtype=np.uint8)
+        for spec in image_candidates():
+            with self.subTest(spec=spec["id"]):
+                encoded = encode_image(image, "RGB", spec)
+                self.assertGreater(len(encoded), 0)
+                decoded = decode_image(encoded, spec)
+                self.assertEqual(decoded.shape, image.shape)
+                if spec["mode"] == "lossless":
+                    self.assertTrue(np.array_equal(decoded, image))
+
+
+class TestAudioPipelines(unittest.TestCase):
+    def test_flac_and_opus(self) -> None:
+        from comp2.codecs_audio import decode_audio, encode_audio, read_audio
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "tone.wav"
+            sample_rate = 48000
+            t = np.arange(sample_rate * 2, dtype=np.float64) / sample_rate
+            samples = (0.4 * np.sin(2 * np.pi * 440 * t)).astype(np.float32)
+            with wave.open(str(path), "wb") as handle:
+                handle.setnchannels(1)
+                handle.setsampwidth(2)
+                handle.setframerate(sample_rate)
+                handle.writeframes((samples * 32767).astype("<i2").tobytes())
+            reference = read_audio(path, 2.0)
+            for candidate_id in ("flac-5", "opus-128"):
+                with self.subTest(candidate=candidate_id):
+                    spec = {
+                        "id": candidate_id,
+                        "codec": "flac" if candidate_id.startswith("flac") else "opus",
+                        "mode": "lossless" if candidate_id.startswith("flac") else "lossy",
+                        "ext": ".flac" if candidate_id.startswith("flac") else ".opus",
+                        "level": "5" if candidate_id.startswith("flac") else None,
+                        "bitrate": None if candidate_id.startswith("flac") else "128k",
+                    }
+                    encoded = encode_audio(path, spec)
+                    self.assertGreater(len(encoded), 0)
+                    decoded = decode_audio(encoded, 2.0)
+                    self.assertGreater(len(decoded), 0)
+                    self.assertEqual(decoded.shape[1], reference.shape[1])
+
+
+class TestVideoPipelines(unittest.TestCase):
+    def test_x264_and_ffv1(self) -> None:
+        from comp2.codecs_video import encode_video, read_frames, scaled_size, video_candidates
+
+        from comp2.models import SearchConfig
+        from comp2.utils import run_command
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "source.mp4"
+            run_command(
+                [
+                    "ffmpeg", "-v", "error", "-y",
+                    "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=10:duration=2",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(path),
+                ]
+            )
+            config = SearchConfig(max_video_seconds=1.0, video_fps_cap=2.0, video_max_frames=4)
+            size = scaled_size(320, 240, config.video_max_width)
+            reference = read_frames(path, config, size)
+            self.assertGreater(reference.shape[0], 1)
+            for spec in video_candidates():
+                if spec["id"] not in ("x264-crf28", "ffv1-lossless"):
+                    continue
+                with self.subTest(candidate=spec["id"]):
+                    encoded = encode_video(path, spec, config, size)
+                    self.assertGreater(len(encoded), 0)
+                    sample = Path(folder) / f"out{spec['ext']}"
+                    sample.write_bytes(encoded)
+                    decoded = read_frames(sample, config, size)
+                    self.assertGreater(decoded.shape[0], 1)
+                    from comp2.metrics import metrics_from_frame_sets
+
+                    metrics = metrics_from_frame_sets(reference, decoded)
+                    if spec["mode"] == "lossless":
+                        self.assertGreater(metrics.psnr or 0.0, 40.0)
+                    else:
+                        self.assertGreater(metrics.psnr or 0.0, 35.0)
+
+
+class TestSelector(unittest.TestCase):
+    def test_quality_gate_overrides_size(self) -> None:
+        from comp2.models import CandidateResult, Metrics, SearchConfig
+        from comp2.selector import select
+
+        config = SearchConfig()
+        bad = CandidateResult(
+            id="jpeg-q10", family="image", mode="lossy", params={}, payload=b"x" * 10,
+            original_size=1000, metrics=Metrics(mae=40.0, mse=1600.0, psnr=12.0, ssim=0.4),
+            duration_s=0.1,
+        )
+        good = CandidateResult(
+            id="avif-q95", family="image", mode="lossy", params={}, payload=b"x" * 500,
+            original_size=1000, metrics=Metrics(mae=3.0, mse=9.0, psnr=38.0, ssim=0.99),
+            duration_s=0.1,
+        )
+        decision = select([bad, good], config)
+        self.assertEqual(decision.selected_id, "avif-q95")
+        self.assertFalse(decision.target_reached)
+
+
+class TestEndToEnd(unittest.TestCase):
+    def test_data_search_and_container(self) -> None:
+        from comp2.container import pack, restore, unpack
+        from comp2.evaluator import run_search
+        from comp2.models import SearchConfig
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "repeat.bin"
+            path.write_bytes("Donnees repetitives et structurees. ".encode() * 2000)
+            report = run_search(path, SearchConfig(exhaustive=False))
+            self.assertGreater(len(report.results), 0)
+            self.assertIsNotNone(report.decision.selected_id)
+            winner = next(r for r in report.results if r.id == report.decision.selected_id)
+            blob = pack(winner, path, report.config, report.decision.reason)
+            header, payload = unpack(blob)
+            self.assertEqual(header["candidate_id"], winner.id)
+            self.assertEqual(len(payload), winner.size)
+            output = Path(folder) / "restored.bin"
+            restore(blob, output)
+            self.assertEqual(output.read_bytes(), path.read_bytes())
+
+    def test_media_search(self) -> None:
+        from comp2.evaluator import run_search
+        from comp2.models import SearchConfig, quality_ok
+        from comp2.utils import run_command
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            image_path = root / "image.png"
+            gradient = np.tile(np.linspace(0, 255, 256, dtype=np.uint8), (256, 1))
+            from PIL import Image
+
+            Image.fromarray(gradient).save(image_path)
+
+            audio_path = root / "tone.wav"
+            t = np.arange(48000, dtype=np.float64) / 48000
+            samples = (0.3 * np.sin(2 * np.pi * 440 * t)).astype(np.float32)
+            with wave.open(str(audio_path), "wb") as handle:
+                handle.setnchannels(1)
+                handle.setsampwidth(2)
+                handle.setframerate(48000)
+                handle.writeframes((samples * 32767).astype("<i2").tobytes())
+
+            video_path = root / "video.mp4"
+            run_command(
+                [
+                    "ffmpeg", "-v", "error", "-y",
+                    "-f", "lavfi", "-i", "testsrc2=size=160x120:rate=10:duration=2",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(video_path),
+                ]
+            )
+
+            config = SearchConfig(
+                exhaustive=True,
+                max_audio_seconds=1.0,
+                max_video_seconds=1.0,
+                video_fps_cap=2.0,
+                video_max_frames=3,
+            )
+            for path in (image_path, audio_path, video_path):
+                with self.subTest(path=path.name):
+                    report = run_search(path, config)
+                    self.assertGreater(len(report.results), 0)
+                    self.assertTrue(any(r.error is None for r in report.results))
+                    self.assertTrue(any(quality_ok(r, config) for r in report.results))
+                    self.assertIsNotNone(report.decision.selected_id)
+
+
+class TestUIFilter(unittest.TestCase):
+    def test_only_candidates_reaching_goal_are_visible(self) -> None:
+        import os
+        import tempfile
+
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PyQt6.QtWidgets import QApplication
+
+        from comp2.models import CandidateResult, Metrics, SearchConfig
+        from comp2.selector import select
+        from comp2.ui import MainWindow
+
+        application = QApplication.instance() or QApplication([])
+        config = SearchConfig()
+        reaching = CandidateResult(
+            id="ok-70", family="data", mode="lossless", params={}, payload=b"x" * 30,
+            original_size=100, metrics=Metrics(psnr=math.inf, exact=True), duration_s=0.1,
+        )
+        discarded = CandidateResult(
+            id="too-big", family="data", mode="lossless", params={}, payload=b"x" * 80,
+            original_size=100, metrics=Metrics(psnr=math.inf, exact=True), duration_s=0.1,
+        )
+        report = SimpleNamespace(
+            profile=SimpleNamespace(path="/tmp/f.bin", family="data", size=100, extension=".bin", entropy=1.0, details={}, warnings=[]),
+            config=config,
+            results=[reaching, discarded],
+            decision=select([reaching, discarded], config),
+            method_note="",
+        )
+        window = MainWindow()
+        self.assertFalse(hasattr(window, "target_spin"))
+        self.assertEqual(window._config().target_reduction, 70.0)
+        self.assertFalse(window.exhaustive_check.isChecked())
+        window._report = report
+        window._populate_table()
+        self.assertEqual(window.table.rowCount(), 1)
+        self.assertEqual(window.table.item(0, 0).text(), "ok-70")
+        self.assertIn("1 sur 2", window.visible_label.text())
+        window.show_all_check.setChecked(True)
+        self.assertEqual(window.table.rowCount(), 2)
+        application.quit()
+
+    def test_save_container_uses_bin_extension(self) -> None:
+        import os
+        import tempfile
+        from unittest.mock import patch
+
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PyQt6.QtWidgets import QApplication, QFileDialog
+
+        from comp2.codecs_data import compress_data
+        from comp2.models import CandidateResult, Metrics, SearchConfig
+        from comp2.selector import select
+        from comp2.ui import MainWindow
+
+        application = QApplication.instance() or QApplication([])
+        config = SearchConfig()
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "source.txt"
+            source.write_bytes(b"donnees repetitives " * 100)
+            spec = {"id": "zlib-9", "mode": "lossless", "algo": "zlib", "level": 9, "transform": "none"}
+            payload = compress_data(source.read_bytes(), spec)
+            winner = CandidateResult(
+                id="zlib-9", family="data", mode="lossless", params=spec, payload=payload,
+                original_size=source.stat().st_size,
+                metrics=Metrics(psnr=math.inf, exact=True), duration_s=0.1,
+            )
+            report = SimpleNamespace(
+                profile=SimpleNamespace(
+                    path=str(source), family="data", size=source.stat().st_size,
+                    extension=".txt", entropy=3.0, details={}, warnings=[],
+                ),
+                config=config,
+                results=[winner],
+                decision=select([winner], config),
+                method_note="",
+            )
+            window = MainWindow()
+            window._report = report
+            target = Path(folder) / "resultat.bin"
+            captured: dict[str, str] = {}
+
+            def fake_save(parent: object, title: str, default: str, file_filter: str) -> tuple[str, str]:
+                captured["default"] = default
+                captured["filter"] = file_filter
+                return str(target), file_filter
+
+            with patch.object(QFileDialog, "getSaveFileName", side_effect=fake_save):
+                window._save_container()
+            self.assertTrue(captured["default"].endswith(".bin"))
+            self.assertIn("*.bin", captured["filter"])
+            self.assertTrue(target.is_file())
+            self.assertIn(".bin", window.statusBar().currentMessage())
+        application.quit()
+
+
+if __name__ == "__main__":
+    unittest.main()
